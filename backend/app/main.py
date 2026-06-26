@@ -1,27 +1,29 @@
 from fastapi import FastAPI
-
+from pydantic import BaseModel
 from backend.agents.credit_risk_agent import CreditRiskAgent
-from backend.schemas.loan_application import LoanApplication
+from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(
-    title="Credit Risk AI Agent",
-    description="AI-powered Loan Approval System",
-    version="1.0.0"
+app = FastAPI()
+
+# CORS for React
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 agent = CreditRiskAgent()
 
-
-@app.get("/")
-def home():
-    return {
-        "message": "Welcome to the Credit Risk AI Agent!"
-    }
+class LoanRequest(BaseModel):
+    income: float
+    credit_score: int
+    loan_amount: float
+    employment_years: float
 
 
 @app.post("/predict")
-def predict(application: LoanApplication):
-
-    result = agent.assess(application.model_dump())
-
+def predict(req: LoanRequest):
+    result = agent.evaluate(req.dict())
     return result

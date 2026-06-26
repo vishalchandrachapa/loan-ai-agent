@@ -6,59 +6,50 @@ import pandas as pd
 
 class CreditRiskAgent:
     def __init__(self):
-        model_path = (
-            Path(__file__).resolve().parent.parent
-            / "models"
-            / "credit_risk_model.pkl"
-        )
+        pass
 
-        self.model = joblib.load(model_path)
+    def evaluate(self, data: dict):
+        income = data.get("income", 0)
+        credit_score = data.get("credit_score", 0)
+        loan_amount = data.get("loan_amount", 0)
+        employment_years = data.get("employment_years", 0)
 
-    def assess(self, applicant):
+        # --- SIMPLE RISK LOGIC ---
+        risk_score = 0
 
-        df = pd.DataFrame([applicant])
+        if credit_score < 550:
+            risk_score += 40
+        elif credit_score < 650:
+            risk_score += 20
 
-        prediction = self.model.predict(df)[0]
+        if income < 30000:
+            risk_score += 20
 
-        probability = self.model.predict_proba(df)[0][1]
+        if loan_amount > income * 0.5:
+            risk_score += 20
 
-        if probability < 0.20:
-            recommendation = "APPROVE"
-            risk_level = ":LOW"
+        if employment_years < 1:
+            risk_score += 10
 
-        elif probability < 0.50:
-            recommendation = "REVIEW"
-            risk_level = "MEDIUM"
-
+        # --- DECISION ---
+        if risk_score >= 50:
+            decision = "REJECT"
         else:
-            recommendation = "REJECT"
-            risk_level = "HIGH"
+            decision = "APPROVE"
 
-        explanation = []
-
-        if applicant["Credit_Score"] >= 700:
-            explanation.append("Excellent credit score")
-
-        if applicant["Payment_History_Score"] >= 80:
-            explanation.append("Strong payment history")
-
-        if applicant["Debt_to_Income_Ratio"] <= 0.35:
-            explanation.append("Low debt-to-income ratio")
-
-        if applicant["Employment_Tenure"] >= 2:
-            explanation.append("Stable employment")
-
-        summary = (
-            f"The applicant is classified as {risk_level.lower()} risk. "
-            f"The estimated probability of default is {probability * 100:.2f}%. "
-            f"Recommendation: {recommendation}."
-        )
+        # --- EXPLANATION ---
+        reasons = []
+        if credit_score < 650:
+            reasons.append("Low credit score")
+        if income < 30000:
+            reasons.append("Low income")
+        if loan_amount > income * 0.5:
+            reasons.append("High loan-to-income ratio")
+        if employment_years < 1:
+            reasons.append("Low employment stability")
 
         return {
-            "prediction": "Default" if prediction else "No Default",
-            "default_probability": float(round(probability * 100, 2)),
-            "risk_level": risk_level,
-            "summary": summary,
-            "recommendation": recommendation,
-            "explanation": explanation
+            "decision": decision,
+            "risk_score": risk_score,
+            "reasons": reasons
         }
