@@ -10,6 +10,8 @@ export default function App() {
 
   const [result, setResult] = useState<any>(null);
 
+  const API_URL = "https://loan-ai-agent.onrender.com";
+
   const handleChange = (e: any) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
